@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Admin login · GoPlane{% endblock %}
+{% block content %}
+<div class="two" style="grid-template-columns:1fr 1fr">
+  <section class="admin-cta" style="margin:0;padding:64px 48px">
+    <p class="eyebrow light">Admin area</p>
+    <h2 style="font-size:3.5rem">Manage your airline.</h2>
+    <p>Sign in to manage flight details, the on-board food menu, luggage allowances and every booking made by passengers.</p>
+  </section>
+  <form method="post" class="panel">
+    <p class="eyebrow">Admin login</p>
+    <h2 style="margin:12px 0 24px">Welcome back</h2>
+    {% if error %}<div class="alert err">{{ error }}</div>{% endif %}
+    <input type="hidden" name="next" value="{{ request.args.get('next', '') }}">
+    <label class="f" for="username">Username</label>
+    <input class="in" id="username" name="username" placeholder="admin" required>
+    <label class="f" for="password">Password</label>
+    <input class="in" id="password" name="password" type="password" placeholder="••••••••" required>
+    <button class="btn block" type="submit">Sign in →</button>
+    <p class="muted" style="font-size:.85rem;margin-top:24px">Demo credentials: <code>admin</code> / <code>admin123</code></p>
+  </form>
+</div>
+{% endblock %}

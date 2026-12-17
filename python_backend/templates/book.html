@@ -1,0 +1,78 @@
+{% extends "base.html" %}
+{% block title %}Book {{ flight.code }} · GoPlane{% endblock %}
+{% block content %}
+<p class="eyebrow">Book your seat</p>
+<h1 class="page">{{ flight.origin }} → {{ flight.destination }}</h1>
+<p class="sub">{{ flight.code }} · {{ flight.day_of_week }} at {{ flight.departure_time }}</p>
+
+<form method="post" class="panel" id="bookingForm">
+  {% if error %}<div class="alert err">{{ error }}</div>{% endif %}
+
+  <label class="f" for="passengerName">Your full name</label>
+  <input class="in" id="passengerName" name="passengerName" placeholder="Vichitar" required minlength="2" value="{{ form.passengerName or '' }}">
+
+  <label class="f" for="mobile">Mobile number</label>
+  <input class="in" id="mobile" name="mobile" placeholder="9876543210" pattern="[0-9]{10}" required value="{{ form.mobile or '' }}">
+
+  <fieldset>
+    <legend>Travel class</legend>
+    {% for cls in TRAVEL_CLASSES %}
+    <label class="opt">
+      <input type="radio" name="travelClass" value="{{ cls }}" data-fare="{{ flight[cls ~ '_fare'] }}"
+             data-allow="{{ rules[cls].checked_kg if cls in rules else 15 }}" data-fee="{{ rules[cls].extra_fee_per_kg if cls in rules else 500 }}"
+             {% if (form.travelClass or 'economy') == cls %}checked{% endif %}>
+      {{ CLASS_LABEL[cls] }} · {{ flight[cls ~ '_fare'] | rupees }}
+    </label>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Select food to eat</legend>
+    {% for item in menu %}
+    <div class="meal">
+      <div><strong>{{ item.name }}</strong> · {{ item.price | rupees }}<small>{{ item.description }}</small></div>
+      <input class="qty meal-qty" type="number" name="meal_{{ item.id }}" min="0" max="5" value="{{ form['meal_' ~ item.id] or 0 }}" data-price="{{ item.price }}">
+    </div>
+    {% else %}
+    <p class="muted">The on-board menu is not available right now.</p>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Luggage</legend>
+    <p class="muted" id="allowanceText" style="margin-top:0"></p>
+    <label class="f" for="checkedKg">Checked luggage weight (kg)</label>
+    <input class="in" style="max-width:240px" id="checkedKg" name="checkedKg" type="number" min="0" max="60" value="{{ form.checkedKg or 0 }}">
+  </fieldset>
+
+  <div class="summary">
+    <div><span>Fare</span><strong id="sFare"></strong></div>
+    <div><span>Meals</span><strong id="sMeals"></strong></div>
+    <div><span>Extra luggage</span><strong id="sBag"></strong></div>
+    <div class="total"><span>Total</span><span id="sTotal"></span></div>
+  </div>
+
+  <button class="btn block" type="submit">Confirm booking →</button>
+</form>
+
+<script>
+  // Live price summary – the server recalculates everything on submit.
+  const fmt = n => '₹' + Number(n).toLocaleString('en-IN');
+  function recalc() {
+    const cls = document.querySelector('input[name=travelClass]:checked');
+    const fare = +cls.dataset.fare, allow = +cls.dataset.allow, fee = +cls.dataset.fee;
+    let meals = 0;
+    document.querySelectorAll('.meal-qty').forEach(i => meals += (+i.value || 0) * +i.dataset.price);
+    const kg = +document.getElementById('checkedKg').value || 0;
+    const bag = Math.max(0, kg - allow) * fee;
+    document.getElementById('allowanceText').textContent =
+      `${cls.parentElement.textContent.trim().split(' ·')[0]} includes ${allow} kg checked luggage. Extra weight is charged at ${fmt(fee)} per kg.`;
+    document.getElementById('sFare').textContent = fmt(fare);
+    document.getElementById('sMeals').textContent = fmt(meals);
+    document.getElementById('sBag').textContent = fmt(bag);
+    document.getElementById('sTotal').textContent = fmt(fare + meals + bag);
+  }
+  document.getElementById('bookingForm').addEventListener('input', recalc);
+  recalc();
+</script>
+{% endblock %}

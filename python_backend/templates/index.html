@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block content %}
+{% if not only_flights and not only_menu %}
+<section class="hero">
+  <p class="eyebrow">Your journey, elevated</p>
+  <h1>Let’s go<br><em>somewhere.</em></h1>
+  <p>GoPlane turns a school Flight Management System into a real booking experience.</p>
+  <a class="btn" href="{{ url_for('flights_page') }}">Explore flights →</a>
+  <svg viewBox="0 0 512 512" fill="currentColor" aria-hidden="true"><path d="M480 192H365.7L260.6 8.1A16 16 0 0 0 246.7 0h-65.5c-10.6 0-18.3 10.2-15.4 20.4L214.4 192H112l-43.2-57.6A16 16 0 0 0 56 128H16.1c-10.4 0-18.1 9.8-15.5 19.9L32 256 .6 364.1C-2 374.2 5.7 384 16.1 384H56c5 0 9.8-2.4 12.8-6.4L112 320h102.4l-48.6 171.6c-2.9 10.2 4.8 20.4 15.4 20.4h65.5c5.7 0 11-3.1 13.9-8.1L365.7 320H480c35.4 0 96-28.7 96-64s-60.6-64-96-64z"/></svg>
+</section>
+{% endif %}
+
+{% if not only_menu %}
+<section class="block">
+  <p class="eyebrow">Live inventory{% if not only_flights %} · Preview{% endif %}</p>
+  <h2 class="title">{% if only_flights %}Choose your flight{% else %}Ready to board{% endif %}</h2>
+  <div class="grid">
+    {% for f in flights %}
+    <article class="card">
+      <p class="route">{{ f.origin }} → {{ f.destination }}</p>
+      <h3>{{ f.code }}</h3>
+      <p class="when">{{ f.day_of_week }} · {{ f.departure_time }}</p>
+      {% if f.status == 'cancelled' %}
+        <span class="badge cancelled">Cancelled</span>
+      {% else %}
+        <a class="accent" href="{{ url_for('book', flight_id=f.id) }}">Book this flight →</a>
+      {% endif %}
+    </article>
+    {% else %}
+    <p class="muted">No flights scheduled yet.</p>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if not only_flights %}
+<section class="block">
+  <p class="eyebrow">On-board menu</p>
+  <h2 class="title">A little something for the journey</h2>
+  <div class="grid">
+    {% for item in menu %}
+    <article class="card">
+      <h3>{{ item.name }}</h3>
+      <p class="price">{{ item.price | rupees }}</p>
+      {% if item.description %}<p class="muted" style="font-size:.9rem">{{ item.description }}</p>{% endif %}
+    </article>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+{% if not only_flights and not only_menu %}
+<section class="admin-cta">
+  <p class="eyebrow light">Admin area</p>
+  <h2>Manage your airline.</h2>
+  <p>Add flights, curate the on-board menu, set luggage allowances and track every booking – all saved in your MySQL tables.</p>
+  <a class="btn" href="{{ url_for('admin_login') }}">Open admin console →</a>
+</section>
+{% endif %}
+{% endblock %}

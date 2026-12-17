@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ b.pnr }} · GoPlane{% endblock %}
+{% block content %}
+<p class="eyebrow">Your ticket</p>
+<h1 class="page">{{ b.origin }} → {{ b.destination }}</h1>
+<p class="sub">{{ b.code }} · {{ b.day_of_week }} at {{ b.departure_time }}</p>
+
+<div class="two">
+  <section class="panel">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start">
+      <div><p class="eyebrow muted">PNR</p><p style="font-size:2.2rem;font-weight:800;margin:8px 0 0">{{ b.pnr }}</p></div>
+      <span class="badge {{ b.status }}">{{ b.status | title_case }}</span>
+    </div>
+    <dl class="dl">
+      <div><dt>Passenger</dt><dd>{{ b.passenger_name }}</dd></div>
+      <div><dt>Mobile</dt><dd>{{ b.mobile }}</dd></div>
+      <div><dt>Class</dt><dd>{{ CLASS_LABEL[b.travel_class] }}</dd></div>
+      <div><dt>Seat</dt><dd>{{ b.seat_number }}</dd></div>
+      <div><dt>Departs</dt><dd>{{ b.departure_time }}</dd></div>
+      <div><dt>Arrives</dt><dd>{{ b.arrival_time }}</dd></div>
+      <div><dt>Aircraft</dt><dd>{{ b.aircraft }}</dd></div>
+      <div><dt>Booked on</dt><dd>{{ b.created_at.strftime('%d %b %Y, %H:%M') }}</dd></div>
+    </dl>
+    <div class="summary">
+      <div><span>Fare</span><strong>{{ b.fare | rupees }}</strong></div>
+      <div><span>Meals</span><strong>{{ b.meal_total | rupees }}</strong></div>
+      <div><span>Extra luggage</span><strong>{{ b.luggage_fee | rupees }}</strong></div>
+      <div class="total"><span>Total paid</span><span>{{ b.total_amount | rupees }}</span></div>
+    </div>
+    {% if b.status != 'cancelled' %}
+    <form method="post" action="{{ url_for('cancel_booking', pnr=b.pnr) }}" onsubmit="return confirm('Cancel this booking?')">
+      <button class="btn danger" type="submit">Cancel this booking</button>
+    </form>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <p class="eyebrow">Luggage</p>
+    <p class="muted" style="font-size:.9rem">Allowance: <b>{{ rule.cabin_kg }} kg cabin</b> + <b>{{ rule.checked_kg }} kg checked</b>. Extra {{ rule.extra_fee_per_kg | rupees }}/kg.</p>
+    {% for bag in bags %}
+      <div class="meal"><div><span class="mono muted">{{ bag.tag_number }}</span><br><b>{{ bag.weight_kg }} kg</b></div><span class="badge {{ bag.status }}">{{ bag.status | title_case }}</span></div>
+    {% else %}
+      <p class="muted">No checked bags on this booking.</p>
+    {% endfor %}
+    {% if b.status != 'cancelled' %}
+    <form method="post" action="{{ url_for('add_luggage', pnr=b.pnr) }}" style="margin-top:24px">
+      <label class="f" for="weightKg">Add a bag (kg)</label>
+      <input class="in" id="weightKg" name="weightKg" type="number" min="1" max="40" required>
+      <button class="btn ghost" type="submit">Add bag</button>
+    </form>
+    {% endif %}
+  </section>
+</div>
+
+<section class="panel" style="max-width:none;margin-top:24px">
+  <p class="eyebrow">Select food to eat</p>
+  <h2 style="margin:12px 0 8px">Your on-board meals</h2>
+  {% if meals %}
+    <p>{% for m in meals %}<span class="badge checked_in" style="margin-right:6px">{{ m.quantity }} × {{ m.name }}</span>{% endfor %}</p>
+  {% else %}
+    <p class="muted">No meals selected yet.</p>
+  {% endif %}
+  {% if b.status != 'cancelled' %}
+  <form method="post" action="{{ url_for('update_meals', pnr=b.pnr) }}">
+    {% for item in menu %}
+    <div class="meal">
+      <div><strong>{{ item.name }}</strong> · {{ item.price | rupees }}<small>{{ item.category | title_case }}</small></div>
+      <input class="qty" type="number" name="meal_{{ item.id }}" min="0" max="5" value="{{ current.get(item.id, 0) }}">
+    </div>
+    {% endfor %}
+    <button class="btn" type="submit" style="margin-top:24px">Save meal selection →</button>
+  </form>
+  {% endif %}
+</section>
+
+<p style="margin-top:32px"><a class="accent" href="{{ url_for('my_bookings') }}">Find all my bookings →</a> &nbsp; <a class="accent" href="{{ url_for('flights_page') }}">Book another flight →</a></p>
+{% endblock %}

@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Admin console · GoPlane{% endblock %}
+{% block content %}
+<div class="admin-bar">
+  <div><p class="eyebrow light">Admin console</p><b>Signed in as {{ session.admin_name }}</b></div>
+  <div>
+    {% for key, label in [('flights','Flight details'),('menu','Food menu'),('luggage','Luggage'),('bookings','Bookings')] %}
+      <a href="{{ url_for('admin', section=key) }}" class="{{ 'active' if section == key }}">{{ label }}</a>
+    {% endfor %}
+    <form method="post" action="{{ url_for('admin_logout') }}" style="display:inline"><button type="submit">Sign out</button></form>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="card"><span class="eyebrow muted">Flights</span><b>{{ stats.flights }}</b></div>
+  <div class="card"><span class="eyebrow muted">Active bookings</span><b>{{ stats.bookings }}</b></div>
+  <div class="card"><span class="eyebrow muted">Revenue</span><b>{{ stats.revenue | rupees }}</b></div>
+  <div class="card"><span class="eyebrow muted">Bags tracked</span><b>{{ stats.bags }}</b></div>
+</div>
+
+{# ------------------------------------------------------------- FLIGHTS #}
+{% if section == 'flights' %}
+<p class="eyebrow">Flight details</p>
+<h2 class="title">Flights</h2>
+<form method="post" class="panel" style="max-width:none" action="{{ url_for('admin_update_flight', flight_id=edit_flight.id) if edit_flight else url_for('admin_create_flight') }}">
+  <h3 style="margin-top:0">{{ 'Edit ' ~ edit_flight.code if edit_flight else 'Add a flight' }}</h3>
+  <div class="form-grid">
+    <div><label class="f">Flight code</label><input class="in" name="code" placeholder="GP 101" required value="{{ edit_flight.code if edit_flight }}"></div>
+    <div><label class="f">Origin</label><input class="in" name="origin" required value="{{ edit_flight.origin if edit_flight }}"></div>
+    <div><label class="f">Destination</label><input class="in" name="destination" required value="{{ edit_flight.destination if edit_flight }}"></div>
+    <div><label class="f">Day</label><select class="in" name="dayOfWeek">{% for d in DAYS %}<option {{ 'selected' if edit_flight and edit_flight.day_of_week == d }}>{{ d }}</option>{% endfor %}</select></div>
+    <div><label class="f">Departure</label><input class="in" name="departureTime" type="time" required value="{{ edit_flight.departure_time if edit_flight else '09:30' }}"></div>
+    <div><label class="f">Arrival</label><input class="in" name="arrivalTime" type="time" required value="{{ edit_flight.arrival_time if edit_flight else '11:30' }}"></div>
+    <div><label class="f">Aircraft</label><input class="in" name="aircraft" value="{{ edit_flight.aircraft if edit_flight else 'Airbus A320' }}"></div>
+    <div><label class="f">Total seats</label><input class="in" name="seatsTotal" type="number" min="1" value="{{ edit_flight.seats_total if edit_flight else 180 }}"></div>
+    <div><label class="f">Status</label><select class="in" name="status">{% for s in FLIGHT_STATUSES %}<option value="{{ s }}" {{ 'selected' if edit_flight and edit_flight.status == s }}>{{ s | title_case }}</option>{% endfor %}</select></div>
+    <div><label class="f">Economy fare (₹)</label><input class="in" name="economyFare" type="number" min="1" required value="{{ edit_flight.economy_fare if edit_flight else 5000 }}"></div>
+    <div><label class="f">Middle fare (₹)</label><input class="in" name="middleFare" type="number" min="1" required value="{{ edit_flight.middle_fare if edit_flight else 7200 }}"></div>
+    <div><label class="f">Business fare (₹)</label><input class="in" name="businessFare" type="number" min="1" required value="{{ edit_flight.business_fare if edit_flight else 9500 }}"></div>
+  </div>
+  <p><button class="btn" type="submit">{{ 'Save changes →' if edit_flight else 'Add flight →' }}</button>
+  {% if edit_flight %} <a class="btn ghost" href="{{ url_for('admin', section='flights') }}">Cancel edit</a>{% endif %}</p>
+</form>
+<div class="panel full" style="margin-top:24px">
+<table>
+  <tr><th>Code</th><th>Route</th><th>Schedule</th><th>Seats</th><th>Fares (E / M / B)</th><th>Status</th><th>Actions</th></tr>
+  {% for f in flights %}
+  <tr>
+    <td><b>{{ f.code }}</b></td>
+    <td>{{ f.origin }} → {{ f.destination }}</td>
+    <td>{{ f.day_of_week }} · {{ f.departure_time }}–{{ f.arrival_time }}</td>
+    <td>{{ f.booked }} / {{ f.seats_total }}</td>
+    <td>{{ f.economy_fare | rupees }} / {{ f.middle_fare | rupees }} / {{ f.business_fare | rupees }}</td>
+    <td>
+      <form method="post" class="inline" action="{{ url_for('admin_flight_status', flight_id=f.id) }}">
+        <span class="badge {{ f.status }}">{{ f.status | title_case }}</span>
+        <select name="status">{% for s in FLIGHT_STATUSES %}<option value="{{ s }}" {{ 'selected' if f.status == s }}>{{ s | title_case }}</option>{% endfor %}</select>
+        <button class="btn ghost sm" type="submit">Set</button>
+      </form>
+    </td>
+    <td class="inline">
+      <a class="btn ghost sm" href="{{ url_for('admin', section='flights', edit_flight=f.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('admin_delete_flight', flight_id=f.id) }}" onsubmit="return confirm('Delete {{ f.code }}?')"><button class="btn danger sm" type="submit">Delete</button></form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endif %}
+
+{# ---------------------------------------------------------------- MENU #}
+{% if section == 'menu' %}
+<p class="eyebrow">Food menu management</p>
+<h2 class="title">On-board menu</h2>
+<form method="post" class="panel" style="max-width:none" action="{{ url_for('admin_update_food', item_id=edit_food.id) if edit_food else url_for('admin_create_food') }}">
+  <h3 style="margin-top:0">{{ 'Edit ' ~ edit_food.name if edit_food else 'Add a menu item' }}</h3>
+  <div class="form-grid">
+    <div><label class="f">Item name</label><input class="in" name="name" required value="{{ edit_food.name if edit_food }}"></div>
+    <div><label class="f">Category</label><select class="in" name="category">{% for c in FOOD_CATEGORIES %}<option value="{{ c }}" {{ 'selected' if edit_food and edit_food.category == c }}>{{ c | title_case }}</option>{% endfor %}</select></div>
+    <div><label class="f">Price (₹)</label><input class="in" name="price" type="number" min="1" required value="{{ edit_food.price if edit_food }}"></div>
+    <div><label class="f">Description</label><input class="in" name="description" value="{{ edit_food.description if edit_food }}"></div>
+  </div>
+  <label class="opt"><input type="checkbox" name="available" {{ 'checked' if (edit_food.available if edit_food else True) }}> Available for ordering</label>
+  <p><button class="btn" type="submit">{{ 'Save changes →' if edit_food else 'Add item →' }}</button>
+  {% if edit_food %} <a class="btn ghost" href="{{ url_for('admin', section='menu') }}">Cancel edit</a>{% endif %}</p>
+</form>
+<div class="panel full" style="margin-top:24px">
+<table>
+  <tr><th>Item</th><th>Category</th><th>Price</th><th>Ordered</th><th>Availability</th><th>Actions</th></tr>
+  {% for m in menu %}
+  <tr>
+    <td><b>{{ m.name }}</b><br><small class="muted">{{ m.description }}</small></td>
+    <td>{{ m.category | title_case }}</td>
+    <td><b>{{ m.price | rupees }}</b></td>
+    <td>{{ m.ordered }}</td>
+    <td>
+      <form method="post" class="inline" action="{{ url_for('admin_toggle_food', item_id=m.id) }}">
+        <span class="badge {{ 'available' if m.available else 'hidden' }}">{{ 'Available' if m.available else 'Hidden' }}</span>
+        <button class="btn ghost sm" type="submit">{{ 'Hide' if m.available else 'Show' }}</button>
+      </form>
+    </td>
+    <td class="inline">
+      <a class="btn ghost sm" href="{{ url_for('admin', section='menu', edit_food=m.id) }}">Edit</a>
+      <form method="post" action="{{ url_for('admin_delete_food', item_id=m.id) }}" onsubmit="return confirm('Delete {{ m.name }}?')"><button class="btn danger sm" type="submit">Delete</button></form>
+    </td>
+  </tr>
+  {% endfor %}
+</table>
+</div>
+{% endif %}
+
+{# ------------------------------------------------------------- LUGGAGE #}
+{% if section == 'luggage' %}
+<p class="eyebrow">Luggage management</p>
+<h2 class="title">Luggage</h2>
+<div class="grid">
+  {% for cls in TRAVEL_CLASSES %}{% set r = rules.get(cls) %}
+  <form method="post" class="card" action="{{ url_for('admin_luggage_rules') }}">
+    <input type="hidden" name="travelClass" value="{{ cls }}">
+    <h3>{{ CLASS_LABEL[cls] }}</h3>
+    <label class="f">Cabin allowance (kg)</label><input class="in" name="cabinKg" type="number" min="0" value="{{ r.cabin_kg if r else 7 }}">
+    <label class="f">Checked allowance (kg)</label><input class="in" name="checkedKg" type="number" min="0" value="{{ r.checked_kg if r else 15 }}">
+    <label class="f">Excess fee per kg (₹)</label><input class="in" name="extraFeePerKg" type="number" min="0" value="{{ r.extra_fee_per_kg if r else 500 }}">
+    <button class="btn ghost" type="submit">Save {{ CLASS_LABEL[cls] }}</button>
+  </form>
+  {% endfor %}
+</div>
+<form method="post" class="panel" style="max-width:none;margin-top:24px" action="{{ url_for('admin_add_bag') }}">
+  <h3 style="margin-top:0">Check in a bag</h3>
+  <div class="form-grid">
+    <div><label class="f">Booking PNR</label><input class="in" name="pnr" placeholder="GPABC123" required></div>
+    <div><label class="f">Weight (kg)</label><input class="in" name="weightKg" type="number" min="1" max="60" required></div>
+    <div><label class="f">Note</label><input class="in" name="note" placeholder="Fragile, suitcase…"></div>
+  </div>
+  <p><button class="btn" type="submit">Add bag →</button></p>
+</form>
+<div class="panel full" style="margin-top:24px">
+<table>
+  <tr><th>Tag</th><th>Passenger</th><th>Flight</th><th>Weight</th><th>Note</th><th>Status</th><th></th></tr>
+  {% for bag in bags %}
+  <tr>
+    <td class="mono">{{ bag.tag_number }}</td>
+    <td><b>{{ bag.passenger_name }}</b><br><small class="muted">{{ bag.pnr }} · {{ bag.travel_class | title_case }}</small></td>
+    <td>{{ bag.code }} · {{ bag.origin }} → {{ bag.destination }}</td>
+    <td><b>{{ bag.weight_kg }} kg</b></td>
+    <td class="muted">{{ bag.note }}</td>
+    <td>
+      <form method="post" class="inline" action="{{ url_for('admin_bag_status', bag_id=bag.id) }}">
+        <span class="badge {{ bag.status }}">{{ bag.status | title_case }}</span>
+        <select name="status">{% for s in LUGGAGE_STATUSES %}<option value="{{ s }}" {{ 'selected' if bag.status == s }}>{{ s | title_case }}</option>{% endfor %}</select>
+        <button class="btn ghost sm" type="submit">Set</button>
+      </form>
+    </td>
+    <td><form method="post" action="{{ url_for('admin_delete_bag', bag_id=bag.id) }}"><button class="btn danger sm" type="submit">Remove</button></form></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7" class="muted">No bags checked in yet.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endif %}
+
+{# ------------------------------------------------------------ BOOKINGS #}
+{% if section == 'bookings' %}
+<p class="eyebrow">Bookings</p>
+<h2 class="title">Passenger bookings</h2>
+<div class="panel full">
+<table>
+  <tr><th>PNR</th><th>Passenger</th><th>Flight</th><th>Class / Seat</th><th>Meals</th><th>Fare</th><th>Luggage</th><th>Total</th><th>Status</th><th></th></tr>
+  {% for b in bookings %}
+  <tr>
+    <td><a class="mono" href="{{ url_for('ticket', pnr=b.pnr) }}">{{ b.pnr }}</a><br><small class="muted">{{ b.created_at.strftime('%d %b %Y %H:%M') }}</small></td>
+    <td><b>{{ b.passenger_name }}</b><br><small class="muted">{{ b.mobile }}</small></td>
+    <td><b>{{ b.code }}</b><br><small class="muted">{{ b.origin }} → {{ b.destination }} · {{ b.day_of_week }} {{ b.departure_time }}</small></td>
+    <td>{{ CLASS_LABEL[b.travel_class] }} · {{ b.seat_number }}</td>
+    <td><small>{{ b.meals or '—' }}</small></td>
+    <td>{{ b.fare | rupees }}</td>
+    <td>{{ b.luggage_fee | rupees }}</td>
+    <td><b>{{ b.total_amount | rupees }}</b></td>
+    <td>
+      <form method="post" class="inline" action="{{ url_for('admin_booking_status', booking_id=b.id) }}">
+        <span class="badge {{ b.status }}">{{ b.status | title_case }}</span>
+        <select name="status">{% for s in BOOKING_STATUSES %}<option value="{{ s }}" {{ 'selected' if b.status == s }}>{{ s | title_case }}</option>{% endfor %}</select>
+        <button class="btn ghost sm" type="submit">Set</button>
+      </form>
+    </td>
+    <td><form method="post" action="{{ url_for('admin_delete_booking', booking_id=b.id) }}" onsubmit="return confirm('Delete booking {{ b.pnr }}?')"><button class="btn danger sm" type="submit">Delete</button></form></td>
+  </tr>
+  {% else %}
+  <tr><td colspan="10" class="muted">No bookings yet.</td></tr>
+  {% endfor %}
+</table>
+</div>
+{% endif %}
+{% endblock %}

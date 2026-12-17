@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}My bookings · GoPlane{% endblock %}
+{% block content %}
+<p class="eyebrow">Manage booking</p>
+<h2 class="title">Find my bookings</h2>
+<form method="get" class="panel" style="display:flex;gap:16px;align-items:flex-end;padding:32px">
+  <div style="flex:1"><label class="f" for="q">Mobile number or PNR</label><input class="in" style="margin:0" id="q" name="q" value="{{ q }}" placeholder="9876543210 or GPABC123"></div>
+  <button class="btn" type="submit">Search →</button>
+</form>
+{% if q %}
+<div class="grid" style="margin-top:40px">
+  {% for b in results %}
+  <article class="card">
+    <p class="mono muted">{{ b.pnr }} &nbsp; <span class="badge {{ b.status }}">{{ b.status | title_case }}</span></p>
+    <p class="route">{{ b.origin }} → {{ b.destination }}</p>
+    <h3>{{ b.code }}</h3>
+    <p class="when">{{ b.day_of_week }} · {{ b.departure_time }} · Seat {{ b.seat_number }} · {{ CLASS_LABEL[b.travel_class] }}</p>
+    <a class="accent" href="{{ url_for('ticket', pnr=b.pnr) }}">View ticket →</a>
+  </article>
+  {% else %}
+  <p class="muted">No bookings found for “{{ q }}”.</p>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}
